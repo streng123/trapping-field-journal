@@ -1,7 +1,7 @@
 // App-scoped cache; do not interfere with other GitHub Pages apps.
 const ROOT=new URL('./',self.location.href);
 const CACHE_PREFIX='trapping-pages-'+ROOT.pathname+'-';
-const CACHE=CACHE_PREFIX+'v1';
+const CACHE=CACHE_PREFIX+'v2';
 const FILES=['index.html','app.js','app-updates.js','style.css','manifest.webmanifest','icon-192.png','icon-512.png'].map(p=>new URL(p,ROOT).href);
 const shell=new Set(FILES);
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(path=>new Request(path,{cache:'reload'}))))));

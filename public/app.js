@@ -11,7 +11,7 @@ function field(name,label,value='',type='text',extra=''){return `<label for="${n
 function area(name,label,value=''){return `<label for="${name}">${label}</label><textarea id="${name}" name="${name}">${esc(value)}</textarea>`;}
 function select(name,label,values,value){return `<label for="${name}">${label}</label><select name="${name}" id="${name}">${values.map(v=>`<option ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select>`;}
 function show(p){if(p!=='Map'){mapEdit=null;mapDraft=null;}page=p;edit=-1;render();window.scrollTo(0,0);}
-function render(){ if(!canView()){mapCenter=null;mapDraft=null;mapEdit=null; $('#nav').innerHTML='';main.innerHTML='<h2>Private Trapping Assistant</h2><p>Sign in to access your records. Existing local records are preserved.</p>';cloudPanel();updateSettings();cloudStatus();return;} renderNav();$('#status').textContent=navigator.onLine?'Local records · online':'Offline · records available'; if(page==='Home')home();if(page==='Inventory')inventory();if(page==='Checks')checks();if(page==='Stats')statistics();if(page==='Regulations')regulations();if(page==='Map')maps();if(page==='Settings'){settings();weatherSettings();propertySettings();cloudPanel();appearanceSettings();updateSettings();}cloudStatus();if(page==='Wildlife')wildlife();if(page==='Projects')projects();if(['Home','Checks','Map','Wildlife','Settings'].includes(page))propertyPicker();trapUpdates.refresh();}
+function render(){ renderNav();$('#status').textContent=navigator.onLine?'Local records · online':'Offline · records available'; if(page==='Home')home();if(page==='Inventory')inventory();if(page==='Checks')checks();if(page==='Stats')statistics();if(page==='Regulations')regulations();if(page==='Map')maps();if(page==='Settings'){settings();weatherSettings();propertySettings();cloudPanel();appearanceSettings();updateSettings();}cloudStatus();if(page==='Wildlife')wildlife();if(page==='Projects')projects();if(['Home','Checks','Map','Wildlife','Settings'].includes(page))propertyPicker();trapUpdates.refresh();}
 const primaryNav=['Home','Checks','Map','Stats'];
 function renderNav(){
  const button=([n,i],menu=false)=>'<button type="button" data-page="'+esc(n)+'" class="'+(page===n?'active':'')+'" '+(page===n?'aria-current="page"':'')+'><b aria-hidden="true">'+esc(i)+'</b>'+esc(n==='Stats'&&menu?'Statistics':n)+(menu?'<span aria-hidden="true">›</span>':'')+'</button>';
@@ -202,7 +202,7 @@ window.addEventListener('storage',e=>{if(e.key==='trap-appearance'){appearanceMo
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyAppearance();});
 applyAppearance();
 
-function settings(){main.innerHTML=`<h2>Settings & backups</h2><div class="card"><form id="profile">${area('profile','Property profile',propertyProfile())}${field('prior','Unallocated harvest before app records',propertyHarvest(),'number','min="0" step="1" required')}<button>Save profile</button></form></div><div class="card"><h3>Back up your records</h3><p>Records are cached on this device/browser and can synchronize when signed in. Export regularly; clearing site data may erase them. Import replaces current records, so export first.</p><button id="export">Export JSON backup</button><label for="import">Import backup</label><input id="import" type="file" accept="application/json,.json"></div><div class="card"><h3>Regulations</h3><button id="openreg" class="secondary">Wisconsin DNR regulations</button><p class="muted">Official regulations and season reference.</p></div>`;$('#openreg').onclick=()=>show('Regulations');$('#profile').onsubmit=e=>{e.preventDefault();propertyTarget().profile=$('#profile textarea').value;propertyTarget().priorHarvest=Number($('#prior').value);save();alert('Profile saved.');};$('#export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=`trapping-backup-${date()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};$('#import').onchange=async e=>{try{let v=JSON.parse(await e.target.files[0].text());if(v.version!==1||typeof v.profile!=='string'||!Array.isArray(v.inventory)||!Array.isArray(v.logs)||!Array.isArray(v.chat)||!Number.isFinite(v.priorHarvest)||!v.inventory.every(x=>x&&typeof x.type==='string'&&(x.qty===null||(Number.isInteger(x.qty)&&x.qty>0)))||!v.logs.every(x=>x&&typeof x.date==='string'&&Number.isInteger(x.active)&&x.active>=0&&Number.isInteger(x.caught)&&x.caught>=0)||!v.chat.every(x=>x&&typeof x.question==='string'&&typeof x.answer==='string'))throw Error();if(confirm('Replace your current records with this backup?')){db=v;upgrade();resetPropertyView();save();render();}}catch{alert('Invalid backup file.');}};}
+function settings(){main.innerHTML=`<h2>Settings & backups</h2><div class="card"><form id="profile">${area('profile','Property profile',propertyProfile())}${field('prior','Unallocated harvest before app records',propertyHarvest(),'number','min="0" step="1" required')}<button>Save profile</button></form></div><div class="card"><h3>Back up your records</h3><p>Records are stored on this device. Export regularly to Files or another safe location; clearing site data or deleting the app may erase them. Import replaces current records, so export first.</p><button id="export">Export JSON backup</button><label for="import">Import backup</label><input id="import" type="file" accept="application/json,.json"></div><div class="card"><h3>Regulations</h3><button id="openreg" class="secondary">Wisconsin DNR regulations</button><p class="muted">Official regulations and season reference.</p></div>`;$('#openreg').onclick=()=>show('Regulations');$('#profile').onsubmit=e=>{e.preventDefault();propertyTarget().profile=$('#profile textarea').value;propertyTarget().priorHarvest=Number($('#prior').value);save();alert('Profile saved.');};$('#export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=`trapping-backup-${date()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};$('#import').onchange=async e=>{try{let v=JSON.parse(await e.target.files[0].text());if(v.version!==1||typeof v.profile!=='string'||!Array.isArray(v.inventory)||!Array.isArray(v.logs)||!Array.isArray(v.chat)||!Number.isFinite(v.priorHarvest)||!v.inventory.every(x=>x&&typeof x.type==='string'&&(x.qty===null||(Number.isInteger(x.qty)&&x.qty>0)))||!v.logs.every(x=>x&&typeof x.date==='string'&&Number.isInteger(x.active)&&x.active>=0&&Number.isInteger(x.caught)&&x.caught>=0)||!v.chat.every(x=>x&&typeof x.question==='string'&&typeof x.answer==='string'))throw Error();if(confirm('Replace your current records with this backup?')){db=v;upgrade();resetPropertyView();save();render();}}catch{alert('Invalid backup file.');}};}
 
 let cloudMeta;try{cloudMeta=JSON.parse(localStorage.getItem('trap-cloud-meta'))||{};}catch{cloudMeta={};}
 let cloudBusy=false,cloudMessage='',cloudTimer,cloudReady=false;
@@ -224,7 +224,7 @@ async function directRecords(body){
  const url='/rest/v1/trapping_records?user_id=eq.'+encodeURIComponent(id);
  if(body===undefined){const rows=await supa(url+'&select=data,revision','GET',undefined,token);return {id,record:rows[0]||null};}
  if(!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid revision.');
- if(cloudMeta.bound!==id||cloudMeta.locked)throw Error('Session changed.');
+ if(cloudMeta.bound!==id||!cloudMeta.enabled)throw Error('Session changed.');
  const revision=body.revision+1;
  const rows=await supa(body.revision?url+'&revision=eq.'+body.revision:'/rest/v1/trapping_records',body.revision?'PATCH':'POST',{user_id:id,data:body.data,revision,updated_at:new Date().toISOString()},token,{Prefer:'return=representation'});
  if(!Array.isArray(rows)||!rows.length)throw new CloudError('Cloud records changed. Export a backup and resolve in Settings.',409);
@@ -234,42 +234,52 @@ async function directRecords(body){
 const refreshKey='trap-cloud-refresh', expiryKey='trap-cloud-expiry';
 function clearSession(){sessionStorage.removeItem('trap-cloud-user');sessionStorage.removeItem('trap-cloud-token');sessionStorage.removeItem(expiryKey);sessionStorage.removeItem(refreshKey);localStorage.removeItem(refreshKey);}
 function storeSession(v,remember){sessionStorage.setItem('trap-cloud-user',v.id);sessionStorage.setItem('trap-cloud-token',v.token);sessionStorage.setItem(expiryKey,String(Date.now()+Math.max(0,Number(v.expires||3600)-60)*1000));if(v.refresh){sessionStorage.setItem(refreshKey,v.refresh);if(remember)localStorage.setItem(refreshKey,v.refresh);else localStorage.removeItem(refreshKey);}}
-async function ensureSession(force=false){if(!force&&sessionStorage.getItem('trap-cloud-user')&&sessionStorage.getItem('trap-cloud-token')&&Date.now()<Number(sessionStorage.getItem(expiryKey)||0))return true;if(renewal)return renewal;const remembered=localStorage.getItem(refreshKey),refresh=remembered||sessionStorage.getItem(refreshKey);if(!refresh||!navigator.onLine)return false;renewal=(async()=>{try{const v=await directAuth('refresh_token',{refresh_token:refresh});if(!v.token||cloudMeta.bound!==v.id||cloudMeta.locked)return false;if((localStorage.getItem(refreshKey)||sessionStorage.getItem(refreshKey))!==refresh)return false;storeSession(v,Boolean(remembered));return true;}catch(err){if([400,401].includes(err.status)&&(localStorage.getItem(refreshKey)||sessionStorage.getItem(refreshKey))===refresh)clearSession();return false;}finally{renewal=null;}})();return renewal;}
-function canView(){return Boolean(cloudMeta.bound&&!cloudMeta.locked&&((sessionStorage.getItem('trap-cloud-token')&&sessionStorage.getItem('trap-cloud-user')===cloudMeta.bound)||!navigator.onLine));}
 function metaSave(){localStorage.setItem('trap-cloud-meta',JSON.stringify(cloudMeta));}
-function cloudStatus(){const x=$('#status');if(x)x.textContent=(!navigator.onLine?'Offline · ':'')+(cloudMessage||(cloudMeta.dirty?'Local changes pending':cloudMeta.rev?'Cloud revision '+cloudMeta.rev:'Local records'));}
-function cloudChanged(){if(!cloudReady)return;cloudMeta.dirty=true;metaSave();cloudStatus();clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudPush,1000);}
-async function cloudRequest(path,body,retry=true){
- if(path==='login')return directAuth('password',{email:body.email,password:body.password});
- await ensureSession();try{return await directRecords(body);}catch(e){if(e.status===401&&retry&&await ensureSession(true))return cloudRequest(path,body,false);if(e.status===401)sessionStorage.removeItem('trap-cloud-token');throw e;}
+function initializeCloudPreference(){if(typeof cloudMeta.enabled!=='boolean'){cloudMeta.enabled=false;cloudMeta.locked=true;metaSave();}if(!cloudMeta.enabled)clearSession();}
+function hasCloudSession(){return Boolean(cloudMeta.enabled&&(sessionStorage.getItem('trap-cloud-token')||sessionStorage.getItem(refreshKey)||localStorage.getItem(refreshKey)));}
+async function ensureSession(force=false){if(!cloudMeta.enabled)return false;if(!force&&sessionStorage.getItem('trap-cloud-user')===cloudMeta.bound&&sessionStorage.getItem('trap-cloud-token')&&Date.now()<Number(sessionStorage.getItem(expiryKey)||0))return true;if(renewal)return renewal;const remembered=localStorage.getItem(refreshKey),refresh=remembered||sessionStorage.getItem(refreshKey);if(!refresh||!navigator.onLine)return false;renewal=(async()=>{try{const v=await directAuth('refresh_token',{refresh_token:refresh});if(!cloudMeta.enabled||cloudMeta.bound!==v.id)return false;if((localStorage.getItem(refreshKey)||sessionStorage.getItem(refreshKey))!==refresh)return false;storeSession(v,Boolean(remembered));return true;}catch(err){if([400,401].includes(err.status)&&(localStorage.getItem(refreshKey)||sessionStorage.getItem(refreshKey))===refresh)clearSession();return false;}finally{renewal=null;}})();return renewal;}
+function cloudStatus(){const x=$('#status');if(x)x.textContent=(!navigator.onLine?'Offline · ':'')+(cloudMeta.enabled?(cloudMessage||(cloudMeta.dirty?'Local changes pending':'Cloud backup on')):'Local records · cloud off');const feedback=$('#cloudfeedback');if(feedback)feedback.textContent=cloudMessage||(cloudMeta.enabled?'Cloud backup is on.':'Cloud backup is off.');}
+function cloudChanged(){if(!cloudReady)return;if(cloudMeta.bound){cloudMeta.dirty=true;metaSave();}cloudMessage=cloudMeta.enabled?'Local changes pending':'';cloudStatus();if(!cloudMeta.enabled)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudPush,1000);}
+async function cloudRequest(body,retry=true){if(!await ensureSession())throw new CloudError('Sign in again in Settings. Local records are safe.',401);try{return await directRecords(body);}catch(e){if(e.status===401&&retry&&await ensureSession(true))return cloudRequest(body,false);if(e.status===401)clearSession();throw e;}}
+async function cloudPush(){if(!cloudMeta.enabled||cloudBusy||!navigator.onLine||!cloudMeta.dirty||!cloudMeta.bound)return;if(!await ensureSession()){cloudMessage='Cloud sign-in needed. Local records saved.';cloudStatus();return;}if(cloudBusy||!cloudMeta.enabled)return;cloudBusy=true;try{const snap=JSON.stringify(db);const v=await cloudRequest({data:JSON.parse(snap),revision:cloudMeta.rev||0});cloudMeta.rev=v.revision;cloudMeta.dirty=JSON.stringify(db)!==snap;metaSave();cloudMessage=cloudMeta.dirty?'More changes pending':'Cloud backup up to date';}catch(e){cloudMessage=e.message;}finally{cloudBusy=false;cloudStatus();if(page==='Settings')main.querySelectorAll('#cloudsync,#cloudrestore,#cloudout,#cloudlogin button').forEach(b=>b.disabled=false);if(cloudMeta.dirty&&cloudMessage==='More changes pending')cloudPush();}}
+function validIncoming(v){return v&&v.version===1&&typeof v.profile==='string'&&Number.isFinite(v.priorHarvest)&&['inventory','logs','chat','observations','projects'].every(k=>Array.isArray(v[k]));}
+function enableCloud(id,rev,dirty){cloudMeta={...cloudMeta,bound:id,rev,dirty,enabled:true,locked:false};metaSave();}
+async function reconcileCloud(v,discard=false){
+ if(page!=='Settings')throw Error('Cloud setup paused. Return to Settings to finish.');
+ if(cloudMeta.bound&&cloudMeta.bound!==v.id)throw Error('Different account. Use a separate browser profile.');
+ if(!v.record){
+  if(cloudMeta.rev)throw Error('Cloud record missing. Your local records are preserved.');
+  if(!confirm('Create a private cloud backup of the records stored on this device?'))return false;
+  enableCloud(v.id,0,true);cloudMessage='Creating cloud backup…';return true;
+ }
+ const rev=v.record.revision,incoming=v.record.data;
+ if(!Number.isSafeInteger(rev)||rev<1||!validIncoming(incoming))throw Error('Invalid cloud records. Local records preserved.');
+ if(!discard&&cloudMeta.bound===v.id&&cloudMeta.rev===rev){enableCloud(v.id,rev,Boolean(cloudMeta.dirty));cloudMessage='Cloud backup connected';return true;}
+ if(!discard&&cloudMeta.bound&&cloudMeta.dirty&&cloudMeta.enabled)throw Error('Local and cloud changes differ. Export local backup before choosing Restore cloud copy.');
+ if(JSON.stringify(db)!==JSON.stringify(seed)&&!confirm('Replace this device’s existing records with the cloud copy? Export a local backup first if needed. Cancel keeps your local records.'))return false;
+ localStorage.setItem('trap-assistant-v1',JSON.stringify(incoming));db=incoming;resetPropertyView();enableCloud(v.id,rev,false);cloudMessage='Cloud records downloaded';return true;
 }
-async function cloudPush(){if(cloudBusy||!navigator.onLine||!cloudMeta.dirty||!cloudMeta.bound||cloudMeta.locked)return;if(!await ensureSession()&&!sessionStorage.getItem('trap-cloud-token'))return;if(cloudBusy)return;cloudBusy=true;try{const snap=JSON.stringify(db);const v=await cloudRequest('records',{data:JSON.parse(snap),revision:cloudMeta.rev||0});cloudMeta.rev=v.revision;cloudMeta.dirty=JSON.stringify(db)!==snap;metaSave();cloudMessage=cloudMeta.dirty?'More changes pending':'Synced';}catch(e){cloudMessage=e.message;}finally{cloudBusy=false;cloudStatus();if(cloudMeta.dirty&&cloudMessage==='More changes pending')cloudPush();}}
-function cloudPanel(){const box=document.createElement('div');box.className='card';box.innerHTML='<h3>Cloud synchronization</h3><p>Sign in with your private Supabase app account. Export a backup before first sync or resolving a conflict. This browser keeps a local copy; use only on trusted devices.</p><form id="cloudlogin"><label>Email</label><input name="email" type="email" required autocomplete="username"><label>Password</label><input name="password" type="password" required autocomplete="current-password"><label style="display:flex;align-items:center;gap:8px"><input style="width:auto" type="checkbox" name="remember" checked>Remember this trusted device</label><button>Sign in</button></form><div class="row"><button id="cloudsync">Sync now</button><button id="cloudout" class="secondary">Sign out</button></div><p id="cloudfeedback" role="status"></p>';main.prepend(box);const feedback=()=>{if($('#cloudfeedback'))$('#cloudfeedback').textContent=cloudMessage;cloudStatus();};async function reconcile(discard=false){if(cloudBusy)return;cloudBusy=true;try{const v=await cloudRequest('records');if(cloudMeta.bound&&cloudMeta.bound!==v.id)throw Error('Different account. Use a separate browser profile.');if(!v.record){if(cloudMeta.rev)throw Error('Cloud record missing; export backup and investigate.');if(!confirm('Upload this device’s existing records as the first cloud copy?'))return;cloudMeta={bound:v.id,rev:0,dirty:true,locked:false};metaSave();}else if(!discard&&cloudMeta.bound===v.id&&cloudMeta.rev===v.record.revision){cloudMeta.locked=false;metaSave();cloudMessage='Cloud revision matches';}else{if(cloudMeta.dirty&&cloudMeta.bound&&!discard)throw Error('Conflict: local and cloud changes differ. Export local backup before choosing cloud copy.');if((cloudMeta.bound||JSON.stringify(db)!==JSON.stringify(seed))&&!confirm('Download cloud records and replace this device’s local records? Export a backup first if needed.'))return;const incoming=v.record.data;if(!incoming||incoming.version!==1||typeof incoming.profile!=='string'||!['inventory','logs','chat','observations','projects'].every(k=>Array.isArray(incoming[k])))throw Error('Invalid cloud records');localStorage.setItem('trap-assistant-v1',JSON.stringify(incoming));db=incoming;resetPropertyView();cloudMeta={bound:v.id,rev:v.record.revision,dirty:false,locked:false};metaSave();cloudMessage='Cloud records downloaded';render();}}catch(e){cloudMessage=e.message;}finally{cloudBusy=false;feedback();}await cloudPush();render();feedback();}$('#cloudlogin').onsubmit=async e=>{e.preventDefault();try{const b=Object.fromEntries(new FormData(e.target));const loginButton=e.target.querySelector('button');loginButton.disabled=true;cloudMessage='Signing in…';feedback();const v=await cloudRequest('login',b);if(cloudMeta.bound&&cloudMeta.bound!==v.id)throw Error('Different account. Use another browser profile.');storeSession(v,b.remember==='on');e.target.reset();cloudMessage='Signed in';await reconcile();}catch(e){cloudMessage=e.status===400||e.status===401?'Login failed. Check your email and password.':e.message;feedback();}finally{const button=e.target.querySelector('button');if(button)button.disabled=false;}};$('#cloudsync').onclick=()=>reconcile();$('#cloudout').onclick=()=>{clearSession();wildlifePhoto=[];cloudMeta.locked=true;metaSave();cloudMessage='Signed out; local records remain on this trusted device';render();};const reset=document.createElement('button');reset.className='secondary';reset.textContent='Resolve conflict: download cloud copy';reset.onclick=async()=>{if(!confirm('Have you exported a backup? This discards unsynced local changes.'))return;await reconcile(true);};box.append(reset);if(!canView()){for(const id of ['cloudsync','cloudout'])$('#'+id).hidden=true;reset.hidden=true;}else $('#cloudlogin').hidden=true;feedback();}
-async function restoreSession(){
- if(!navigator.onLine||!cloudMeta.bound||cloudMeta.locked||cloudBusy)return;
- if(!await ensureSession()){render();return;}
- if(cloudBusy||cloudMeta.locked)return;
- const bound=cloudMeta.bound;
- cloudBusy=true;cloudMessage='Checking cloud records…';cloudStatus();
- let push=false,downloaded=false;
- try{
-  const v=await cloudRequest('records');
-  if(cloudMeta.locked||cloudMeta.bound!==bound||!sessionStorage.getItem('trap-cloud-token'))return;
-  if(v.id!==bound)throw Error('Different account. Sign in again.');
-  if(!v.record)throw Error('Cloud record missing; local records preserved.');
-  const rev=v.record.revision;
-  if(!Number.isSafeInteger(rev)||rev<1)throw Error('Invalid cloud revision');
-  if(rev===cloudMeta.rev){push=Boolean(cloudMeta.dirty);cloudMessage=push?'Uploading local changes…':'Cloud revision matches';}
-  else if(rev<cloudMeta.rev||cloudMeta.dirty){cloudMessage='Conflict: local and cloud revisions differ. Export a backup before resolving in Settings.';}
-  else{
-   const incoming=v.record.data;
-   if(!incoming||incoming.version!==1||typeof incoming.profile!=='string'||!Number.isFinite(incoming.priorHarvest)||!['inventory','logs','chat','observations','projects'].every(k=>Array.isArray(incoming[k])))throw Error('Invalid cloud records');
-   localStorage.setItem('trap-assistant-v1',JSON.stringify(incoming));
-   db=incoming;resetPropertyView();cloudMeta={bound,rev,dirty:false,locked:false};metaSave();edit=-1;downloaded=true;cloudMessage='Cloud records downloaded';
-  }
- }catch(e){cloudMessage=e.message||'Cloud unavailable; local records preserved';}
- finally{cloudBusy=false;render();cloudStatus();}
- if(push)await cloudPush();
+function cloudPanel(){
+ const box=document.createElement('div');box.className='card';
+ const active=hasCloudSession();
+ box.innerHTML='<h3>Optional cloud backup</h3><p>Your records are always available on this device. Sign in only if you want cloud backup or to restore records from your existing account. No account is needed for local use.</p><p id="cloudfeedback" role="status"></p>'+
+ (active?'<div class="row"><button type="button" id="cloudsync">Sync now</button><button type="button" class="secondary" id="cloudrestore">Restore cloud copy</button></div>':'<details '+(cloudMeta.enabled?'open':'')+'><summary>Sign in / restore existing cloud records</summary><form id="cloudlogin"><label for="cloud-email">Email</label><input id="cloud-email" name="email" type="email" required autocomplete="username"><label for="cloud-password">Password</label><input id="cloud-password" name="password" type="password" required autocomplete="current-password"><label style="display:flex;align-items:center;gap:8px"><input style="width:auto" type="checkbox" name="remember" checked>Remember this trusted device</label><button>Connect cloud backup</button></form></details>')+
+ (cloudMeta.enabled?'<button type="button" id="cloudout" class="secondary">Turn off cloud backup</button>':'');
+ main.append(box);cloudStatus();
+ function busyButtons(value){box.querySelectorAll('button').forEach(b=>b.disabled=value);}
+ async function run(action){if(cloudBusy||renewal)return;cloudBusy=true;busyButtons(true);cloudMessage='Connecting to cloud…';cloudStatus();let ok=false;
+ try{ok=await action();if(!ok)cloudMessage='Cancelled. Local records kept.';}catch(e){cloudMessage=e.status===400||e.status===401?'Sign-in failed or expired. Your local records are safe.':e.message;}
+ finally{cloudBusy=false;busyButtons(false);if(page==='Settings'&&(ok||!hasCloudSession()&&active))render();cloudStatus();}
+ if(ok)await cloudPush();}
+ const form=$('#cloudlogin');if(form)form.onsubmit=e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));run(async()=>{const v=await directAuth('password',{email:b.email,password:b.password});if(cloudMeta.bound&&cloudMeta.bound!==v.id)throw Error('Different account. Use a separate browser profile.');storeSession(v,b.remember==='on');try{const records=await directRecords();const ok=await reconcileCloud(records);if(!ok&&!cloudMeta.enabled)clearSession();return ok;}catch(err){if(!cloudMeta.enabled)clearSession();throw err;}});};
+ const sync=$('#cloudsync');if(sync)sync.onclick=()=>run(async()=>reconcileCloud(await cloudRequest()));
+ const restore=$('#cloudrestore');if(restore)restore.onclick=()=>{if(!confirm('Restore the cloud copy? Export a local backup first. Unsynced device changes will be replaced.'))return;run(async()=>reconcileCloud(await cloudRequest(),true));};
+ const off=$('#cloudout');if(off)off.onclick=()=>{if(cloudBusy||renewal)return;clearTimeout(cloudTimer);cloudMeta.enabled=false;cloudMeta.locked=true;metaSave();clearSession();cloudMessage='Cloud backup off. All local records kept.';render();};
+ if(cloudBusy||renewal)busyButtons(true);
+}
+async function restoreSession(){if(!cloudMeta.enabled||!navigator.onLine||!cloudMeta.bound||cloudBusy)return;if(!await ensureSession()){cloudMessage='Cloud sign-in needed. Local records available.';cloudStatus();return;}if(cloudBusy||!cloudMeta.enabled)return;cloudBusy=true;let push=false;
+ try{const v=await cloudRequest();if(!cloudMeta.enabled||cloudMeta.bound!==v.id)return;if(!v.record){if(cloudMeta.rev===0&&cloudMeta.dirty){push=true;}else throw Error('Cloud backup missing. Local records preserved.');}else if(v.record.revision===cloudMeta.rev){push=Boolean(cloudMeta.dirty);cloudMessage=push?'Uploading local changes…':'Cloud backup up to date';}else{cloudMessage='Cloud copy differs. Open Settings to review and sync.';}}
+ catch(e){cloudMessage=e.message||'Cloud unavailable. Local records preserved.';}finally{cloudBusy=false;cloudStatus();if(page==='Settings')main.querySelectorAll('#cloudsync,#cloudrestore,#cloudout,#cloudlogin button').forEach(b=>b.disabled=false);}if(push)await cloudPush();
 }
 // Do not reload while a page has unfinished work, even if another tab activated the worker.
 const updateEdits = new WeakSet();
@@ -279,7 +289,7 @@ function noteUpdateEdit(event) {
 main.addEventListener('input', noteUpdateEdit);
 main.addEventListener('change', noteUpdateEdit);
 function canReloadForUpdate(automatic) {
-  if (automatic ? page !== 'Home' : (canView() && page !== 'Settings')) return false;
+  if (automatic ? page !== 'Home' : page !== 'Settings') return false;
   return !cloudBusy && !renewal && !wildlifePhoto.length
     && !mapEdit && !mapDraft && edit < 0
     && !main.querySelector('dialog[open]')
@@ -306,7 +316,7 @@ const trapUpdates = createTrapUpdater({
       error: 'Could not finish checking or applying the update. Try again.'
     };
     const hint = $('#update-hint');
-    hint.hidden = !available || page === 'Settings' || !canView();
+    hint.hidden = !available || page === 'Settings';
     const feedback = $('#update-feedback');
     if (feedback) feedback.textContent = status[state];
     const check = $('#update-check');
@@ -329,5 +339,5 @@ function updateSettings() {
 }
 window.addEventListener('online',()=>{restoreSession();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine&&!sessionStorage.getItem('trap-cloud-token'))restoreSession();});
-window.addEventListener('offline',()=>render());
-sessionStorage.removeItem('trap-code');save();cloudReady=true;render();restoreSession();trapUpdates.start();
+window.addEventListener('offline',()=>cloudStatus());
+sessionStorage.removeItem('trap-code');initializeCloudPreference();cloudReady=true;render();if(cloudMeta.enabled)restoreSession();trapUpdates.start();
